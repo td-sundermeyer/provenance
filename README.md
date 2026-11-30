@@ -2,6 +2,8 @@
 
 **My job application system in n8n. AI reads and drafts, code checks the facts, I decide.**
 
+[![check](https://github.com/td-sundermeyer/provenance/actions/workflows/check.yml/badge.svg)](https://github.com/td-sundermeyer/provenance/actions/workflows/check.yml)
+
 ```mermaid
 flowchart LR
     A[Job postings<br/>alerts, job board API,<br/>manual form] --> B[AI rates fit<br/>and chances]
@@ -54,7 +56,7 @@ Afterwards an agent reads my application inbox, matches replies to the right app
 
 The production system runs on my own server and works with my personal data, so its workflows stay private. This repository shows the core:
 
-- **[workflows/evidence-checked-cover-letter.json](workflows/evidence-checked-cover-letter.json):** the writing and checking chain as a standalone n8n workflow. Same structure and logic as production, with a fictional candidate (Alex Example), a fictional job ad and English prompts. Import it into n8n, add your own Anthropic and OpenAI credentials and click *Execute*.
+- **[workflows/evidence-checked-cover-letter.json](workflows/evidence-checked-cover-letter.json):** the writing and checking chain as a standalone n8n workflow. Same structure and logic as production, with a fictional candidate (Alex Example), a fictional job ad and English prompts. Import it into n8n, add your own Anthropic and OpenAI credentials and click *Execute*. [tests/check-code-nodes.mjs](tests/check-code-nodes.mjs) runs its code nodes without any model call: a test letter with planted problems must get findings and come out clean after the fix.
 - **Screenshots** from the production workflows below.
 
 <table>
