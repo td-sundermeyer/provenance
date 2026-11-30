@@ -55,4 +55,5 @@ const html = tpl.replace('/*__RUN__*/null', () => JSON.stringify(data).replace(/
 fs.mkdirSync(new URL('demo/', root), { recursive: true })
 fs.writeFileSync(new URL('demo/index.html', root), html)
 fs.writeFileSync(new URL('demo/.nojekyll', root), '')
+fs.copyFileSync(new URL('docs/images/social-preview.png', root), new URL('demo/social-preview.png', root))
 console.log('demo/index.html', html.length, 'characters |', collected.findings.length, 'findings |', changed.length, 'sentences changed |', final.status)
