@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROVENANCE demo</title>
+<meta name="description" content="One job application, step by step: AI reads and drafts, code checks the facts, a human decides. Interactive demo of PROVENANCE by Timo Dorian Sundermeyer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PROVENANCE: interactive demo">
+<meta property="og:description" content="One job application, step by step: AI reads and drafts, code checks the facts, a human decides.">
+<meta property="og:url" content="https://td-sundermeyer.github.io/provenance/">
+<meta property="og:image" content="https://td-sundermeyer.github.io/provenance/social-preview.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=bricolage-grotesque:500,650,800|source-serif-4:400,600|jetbrains-mono:500&display=swap">
+<style>
+  :root {
+    --stage: #08140f; --paper: #f4f1e8; --sheet: #fffdf8; --ink: #111815; --ink-2: #4a544e; --ink-3: #6b746e;
+    --rule: #ddd8cb; --ai: #067054; --ai-wash: #e6f4ee; --code: #4f5751; --code-wash: #eeeeec;
+    --me: #9a5b13; --me-wash: #fbeedd; --bad: #b4232a; --bad-wash: #fbe6e6; --warn: #a86a0c; --warn-wash: #fdf1d8;
+    --good: #0f7a4a; --good-wash: #dff3e8;
+    --display: "Bricolage Grotesque", "Segoe UI", sans-serif; --body: "Source Serif 4", Georgia, serif;
+    --meta: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--stage); color: var(--ink); font: 17px/1.55 var(--body); overflow-x: clip; }
+  a { color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  header { color: var(--paper); padding: 40px 0 28px; }
+  .kicker { font: 500 12.5px/1 var(--meta); letter-spacing: .14em; text-transform: uppercase; color: #3ed2a4; }
+  h1 { font: 800 clamp(34px, 5vw, 56px)/1.02 var(--display); letter-spacing: -.02em; margin: 14px 0 12px; }
+  .lead { max-width: 680px; color: rgba(244,241,232,.8); margin: 0; font-size: 18px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 20px; font: 500 12.5px/1 var(--meta); }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 2px; letter-spacing: .05em; text-transform: uppercase; font: 500 12.5px/1 var(--meta); }
+  .owners { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip i { width: 9px; height: 9px; display: inline-block; }
+  .bar .chip { background: rgba(244,241,232,.08); color: var(--paper); }
+  .c-ai i { background: #3ed2a4; } .c-code i { background: #b7beb9; } .c-me i { background: #e6a456; }
+  .lang { margin-left: auto; display: inline-flex; border: 1px solid rgba(244,241,232,.25); }
+  .lang button { background: none; border: 0; color: rgba(244,241,232,.7); font: inherit; padding: 6px 9px; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  .note { color: rgba(244,241,232,.6); }
+
+  main { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0; background: var(--paper); border-radius: 2px; overflow: hidden; margin-bottom: 28px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  nav.steps { background: #ebe7dc; border-right: 1px solid var(--rule); padding: 18px 0; }
+  nav.steps ol { list-style: none; margin: 0; padding: 0; }
+  nav.steps li button { width: 100%; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; background: none; border: 0; border-left: 4px solid transparent; padding: 12px 18px 12px 14px; cursor: pointer; font: inherit; color: var(--ink-2); }
+  nav.steps li button:disabled { cursor: not-allowed; opacity: .45; }
+  nav.steps li button[aria-current="step"] { background: var(--sheet); color: var(--ink); }
+  nav.steps .n { font: 500 13px/1.9 var(--meta); color: var(--ink-3); }
+  nav.steps b { display: block; font: 650 16px/1.25 var(--display); }
+  nav.steps small { display: inline-block; margin-top: 4px; font: 500 10.5px/1 var(--meta); letter-spacing: .08em; text-transform: uppercase; padding: 4px 6px; color: #fff; }
+  .o-ai small { background: var(--ai); } .o-code small { background: var(--code); } .o-me small { background: var(--me); }
+  .o-ai[aria-current="step"] { border-left-color: var(--ai) !important; }
+  .o-code[aria-current="step"] { border-left-color: var(--code) !important; }
+  .o-me[aria-current="step"] { border-left-color: var(--me) !important; }
+
+  section.panel { padding: 30px 36px 26px; background: var(--sheet); min-height: 620px; display: flex; flex-direction: column; }
+  .owner { align-self: flex-start; letter-spacing: .08em; }
+  .owner.c-ai { background: var(--ai-wash); color: var(--ai); } .owner.c-code { background: var(--code-wash); color: var(--code); } .owner.c-me { background: var(--me-wash); color: var(--me); }
+  .owner.c-ai i { background: var(--ai); } .owner.c-code i { background: var(--code); } .owner.c-me i { background: var(--me); }
+  h2 { font: 650 30px/1.15 var(--display); margin: 14px 0 8px; letter-spacing: -.01em; }
+  .say { color: var(--ink-2); margin: 0 0 20px; max-width: 700px; }
+  .example { font: 500 11px/1 var(--meta); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); border: 1px dashed var(--rule); padding: 5px 7px; display: inline-block; margin-bottom: 14px; }
+  .card { border: 1px solid var(--rule); background: #fff; padding: 18px 20px; border-radius: 2px; }
+  .card + .card { margin-top: 14px; }
+  .mono { font: 500 12px/1.4 var(--meta); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
+  pre.ad { white-space: pre-wrap; font: 16px/1.55 var(--body); margin: 0; }
+  .checks { display: grid; gap: 8px; margin-top: 14px; }
+  .check { display: flex; gap: 10px; align-items: baseline; font-size: 15.5px; }
+  .check::before { content: "✓"; color: var(--good); font-weight: 700; }
+  .scores { display: grid; gap: 16px; }
+  .score b { font: 650 18px/1.2 var(--display); }
+  .meter { height: 10px; background: #ece8dd; margin: 8px 0 6px; position: relative; }
+  .meter span { position: absolute; inset: 0 auto 0 0; background: var(--ai); }
+  .score p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+  .gate { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .btn { font: 650 16px/1 var(--display); border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 13px 18px; cursor: pointer; border-radius: 2px; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.me { background: var(--me); border-color: var(--me); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .letter { font: 16.5px/1.65 var(--body); }
+  .letter p { margin: 0 0 12px; }
+  .s { transition: background-color .2s; }
+  .s.fact { background: var(--bad-wash); box-shadow: inset 0 -2px 0 var(--bad); }
+  .s.form { background: var(--warn-wash); box-shadow: inset 0 -2px 0 var(--warn); }
+  .s.chg { background: var(--good-wash); box-shadow: inset 0 -2px 0 var(--good); }
+  .s.focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .finding { border: 1px solid var(--rule); border-left: 5px solid var(--warn); background: #fff; padding: 12px 14px; cursor: pointer; text-align: left; font: inherit; width: 100%; }
+  .finding.fact { border-left-color: var(--bad); }
+  .finding + .finding { margin-top: 10px; }
+  .finding .tag { font: 500 10.5px/1 var(--meta); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .finding p { margin: 6px 0 0; font-size: 15px; }
+  .finding .backed { color: var(--ai); }
+  .result { margin-top: 14px; border: 1px solid var(--rule); background: var(--code-wash); padding: 12px 14px; font-size: 15px; }
+  .result b { font-family: var(--display); }
+  details.facts { margin-bottom: 14px; }
+  details.facts summary { cursor: pointer; font: 500 12px/1 var(--meta); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  details.facts pre { white-space: pre-wrap; font: 14.5px/1.5 var(--body); margin: 10px 0 0; background: #fff; border: 1px solid var(--rule); padding: 12px 14px; }
+  .legend-inline { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; color: var(--ink-2); margin: -6px 0 14px; }
+  .legend-inline span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+  .l-fact::before { background: var(--bad-wash); box-shadow: inset 0 -2px 0 var(--bad); }
+  .l-form::before { background: var(--warn-wash); box-shadow: inset 0 -2px 0 var(--warn); }
+  .l-chg::before { background: var(--good-wash); box-shadow: inset 0 -2px 0 var(--good); }
+  .status { display: inline-block; font: 500 12px/1 var(--meta); letter-spacing: .06em; text-transform: uppercase; background: var(--good-wash); color: var(--good); padding: 7px 9px; margin-bottom: 14px; }
+  .nav { margin-top: auto; padding-top: 24px; display: flex; justify-content: space-between; gap: 10px; }
+  footer { color: rgba(244,241,232,.65); font: 500 12.5px/1.6 var(--meta); padding: 0 0 36px; letter-spacing: .03em; }
+  footer a { color: #3ed2a4; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    nav.steps { border-right: 0; border-bottom: 1px solid var(--rule); padding: 8px; overflow-x: auto; }
+    nav.steps ol { display: flex; gap: 4px; }
+    nav.steps li button { grid-template-columns: auto; padding: 8px 10px; border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+    nav.steps li button b { font-size: 14px; }
+    nav.steps li button small, nav.steps .n { display: none; }
+    .o-ai[aria-current="step"] { border-bottom-color: var(--ai) !important; }
+    .o-code[aria-current="step"] { border-bottom-color: var(--code) !important; }
+    .o-me[aria-current="step"] { border-bottom-color: var(--me) !important; }
+    section.panel { padding: 22px 18px; min-height: 0; }
+    .two { grid-template-columns: 1fr; }
+    .wrap { padding: 0 16px; }
+    .lang { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .s { transition: none; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="kicker">PROVENANCE · <span data-t="kicker"></span></div>
+  <h1 data-t="title"></h1>
+  <p class="lead" data-t="lead"></p>
+  <div class="bar">
+    <span class="chip c-ai"><i></i><span data-t="ai"></span></span>
+    <span class="chip c-code"><i></i><span data-t="code"></span></span>
+    <span class="chip c-me"><i></i><span data-t="me"></span></span>
+    <span class="note" data-t="fictional"></span>
+    <span class="lang" role="group" aria-label="Language"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></span>
+  </div>
+</header>
+<main class="wrap" style="padding:0">
+  <nav class="steps" aria-label="Steps"><ol id="steps"></ol></nav>
+  <section class="panel" id="panel" aria-live="polite"></section>
+</main>
+<footer class="wrap">
+  <span data-t="foot"></span>
+  <a href="https://github.com/td-sundermeyer/provenance">github.com/td-sundermeyer/provenance</a> ·
+  <a href="https://td-sundermeyer.de">td-sundermeyer.de</a>
+</footer>
+<script>
+const RUN = {"candidate":"Alex Example","company":"Northwind Analytics GmbH","jobTitle":"AI Enablement Consultant","jobAd":"Northwind Analytics GmbH is looking for an AI Enablement Consultant (Hamburg, hybrid).\nYou will help mid-sized clients introduce AI assistants into daily work: run onboarding sessions,\ncollect feedback from users, and turn it into better guidelines together with the project team.\nYou bring first experience in consulting, training or customer success and you use LLM tools yourself.\nPlease send your CV and a short cover letter.","facts":"ABOUT ALEX (facts sheet, every line is backed by a reference, certificate or document)\nWORK\n- 2 years as process consultant at a logistics provider. Supported more than 100 client projects per year, from first requirements meeting to handover.\n- Analysed the packing process of an industrial client on site over three weeks and compared two machine options. Status: analysed and recommended, implemented by a partner.\n- Occasionally trained client staff on the provider's software. Never led workshops.\nAI AND AUTOMATION\n- Completed a full-time AI program in 2026 (AI consulting, agents with n8n).\n- Built a personal n8n workflow that sorts incoming job ads. Status: in daily personal use, not a product.\nWHAT ALEX SAYS ABOUT THE WORK (own words)\n- \"I like the moment when a messy process becomes clear enough to draw on one page.\"\n- \"I want to help teams use AI tools safely, not just install them.\"\nNEVER IN A LETTER\n- Client names, client industries, amounts, grades, salary unless the ad asks.","rating":{"appeal":{"score":8,"reason":"Onboarding sessions, feedback from users and better guidelines: close to what Alex says he wants to do (\"help teams use AI tools safely, not just install them\")."},"chances":{"score":6,"reason":"Consulting with many client projects and occasional training fit. No experience leading workshops yet. Own LLM use is backed by the n8n workflow."}},"promptChars":4255,"draft":"Dear Northwind Analytics team,\n\nI am writing to apply for this role because helping people use AI safely is exactly the work I want to do next.\n\nFor two years I worked as a process consultant at a logistics provider and supported more than 100 client projects per year, from the first requirements meeting to the handover. I like the moment when a messy process becomes clear enough to draw on one page; that clarity is what teams need before a new tool can help them.\n\nAt an industrial client I analysed the packing process on site for three weeks and implemented a new machine solution. I also led workshops for client staff on the provider's software.\n\nIn 2026 I completed a full-time AI program covering AI consulting and agents with n8n. I built a small n8n workflow that sorts incoming job ads, and I use it every day.\n\nYour onboarding sessions and the feedback loop with the project team are what draw me to Northwind. I want to help teams use AI tools safely, not just install them, and I would like to learn how you turn user questions into better guidelines.\n\nKind regards\nAlex Example","findings":[{"sentence":"At an industrial client I analysed the packing process on site for three weeks and implemented a new machine solution.","problem":"The result is stated stronger than its status: the facts sheet says analysed and recommended, implemented by a partner.","backed":"Analysed the packing process on site over three weeks and compared two machine options, implemented by a partner.","kind":"fact"},{"sentence":"I also led workshops for client staff on the provider's software.","problem":"The facts sheet says Alex never led workshops.","backed":"Occasionally trained client staff on the provider's software.","kind":"fact"},{"sentence":"I like the moment when a messy process becomes clear enough to draw on one page; that clarity is what teams need before a new tool can help them.","problem":"Semicolon. Use a full stop or a comma.","kind":"form"},{"sentence":"I also led workshops for client staff on the provider's software.","problem":"The facts sheet says the candidate never led workshops.","kind":"form"},{"sentence":"I am writing to apply for this role because helping people use AI safely is exactly the work I want to do next.","problem":"Stock phrase from earlier letters. Say it differently or delete it.","kind":"form"}],"final":"Dear Northwind Analytics team,\n\nHelping people use AI safely is exactly the work I want to do next, and that is why this role caught my attention.\n\nFor two years I worked as a process consultant at a logistics provider and supported more than 100 client projects per year, from the first requirements meeting to the handover. I like the moment when a messy process becomes clear enough to draw on one page. That clarity is what teams need before a new tool can help them.\n\nAt an industrial client I analysed the packing process on site for three weeks and recommended one of two machine options, which a partner then implemented. I also occasionally trained client staff on the provider's software.\n\nIn 2026 I completed a full-time AI program covering AI consulting and agents with n8n. I built a small n8n workflow that sorts incoming job ads, and I use it every day.\n\nYour onboarding sessions and the feedback loop with the project team are what draw me to Northwind. I want to help teams use AI tools safely, not just install them, and I would like to learn how you turn user questions into better guidelines.\n\nKind regards\nAlex Example","changed":["Helping people use AI safely is exactly the work I want to do next, and that is why this role caught my attention.","I like the moment when a messy process becomes clear enough to draw on one page.","That clarity is what teams need before a new tool can help them.","At an industrial client I analysed the packing process on site for three weeks and recommended one of two machine options, which a partner then implemented.","I also occasionally trained client staff on the provider's software."],"flagged":5,"status":"ready for human review","notes":[]};
+const TXT = {
+  en: {
+    kicker: "interactive demo", title: "One application, step by step.",
+    lead: "AI reads and drafts, code checks the facts, a human decides. Click through one run of my job application system.",
+    ai: "AI", code: "Code", me: "Me", fictional: "Fictional person, real logic.",
+    foot: "Form checks, findings and the check of the fix are computed by the same code as in the n8n workflow. Rating and fact check are example outputs in the model's real format. ",
+    back: "Back", next: "Next step", restart: "Start again", example: "Example output",
+    steps: [
+      ["A job ad comes in", "code"], ["AI rates the job", "ai"], ["I choose", "me"], ["Claude drafts the letter", "ai"],
+      ["Facts and form are checked", "ai+code"], ["Only flagged sentences are fixed", "ai+code"], ["I read and send", "me"],
+    ],
+    s1: "Job alerts, a daily job board search and a form for jobs I find myself. Code cleans the ad and looks for duplicates.",
+    s1checks: ["Text extracted from the ad", "No duplicate in the job table", "Saved as a new row"],
+    s2: "A model reads the ad and gives two scores: how much the work appeals to me, and how well I meet the requirements.",
+    appeal: "Appeal", chances: "Chances",
+    s2note: "In production, a salary estimate is calculated next to it in plain code, without AI.",
+    s3: "Nothing is written until I click. The rating sorts, it does not decide.",
+    create: "Create cover letter", skip: "Not this one",
+    s3done: "Started. On to the draft.", s3no: "In production the row would simply stay in the table. For the demo, click \"Create cover letter\".",
+    s4: "Claude gets a short brief, the job ad and the facts sheet. The facts sheet comes from my evidence register: every fact with its source.",
+    factsSheet: "Show the facts sheet", draftLabel: "Draft",
+    s5: "A different model checks every statement about me against the facts sheet. Code adds checks that never need a model.",
+    lFact: "Fact finding (second model)", lForm: "Form finding (code)",
+    tagFact: "Fact check · AI", tagForm: "Form check · code", backed: "Backed instead: ",
+    s5sum: (n, f) => `<b>${n} findings</b>, ${f} of them from the fact check. The letter goes back to the writer once.`,
+    s6: "The writer revises only the flagged sentences. Code then checks that nothing else changed.",
+    lChg: "Changed sentence",
+    s6res: (c, f) => `<b>Code check:</b> ${c} sentences changed, ${f} findings were flagged. Only flagged sentences were touched. Still open: none.`,
+    s7: "The PDF lands in my cloud storage. I read it, edit it if needed, and send it myself. The system never sends anything.",
+    s7status: "ready for human review",
+    s7end: "Passed checks do not mean the letter is good. They mean it contains nothing invented. That judgement stays with me.",
+  },
+  de: {
+    kicker: "interaktive Demo", title: "Eine Bewerbung, Schritt für Schritt.",
+    lead: "KI liest und entwirft, Code prüft die Fakten, ein Mensch entscheidet. Klick dich durch einen Lauf meines Bewerbungssystems.",
+    ai: "KI", code: "Code", me: "Ich", fictional: "Erfundene Person, echte Logik.",
+    foot: "Formprüfungen, Befunde und die Kontrolle der Nachbesserung rechnet derselbe Code wie im n8n-Workflow. Bewertung und Faktenprüfung sind Beispielausgaben im echten Format des Modells. ",
+    back: "Zurück", next: "Nächster Schritt", restart: "Neu starten", example: "Beispielausgabe",
+    steps: [
+      ["Eine Anzeige kommt rein", "code"], ["KI bewertet die Stelle", "ai"], ["Ich wähle", "me"], ["Claude entwirft den Brief", "ai"],
+      ["Fakten und Form werden geprüft", "ai+code"], ["Nur Markiertes wird nachgebessert", "ai+code"], ["Ich lese und schicke ab", "me"],
+    ],
+    s1: "Job-Alerts, eine tägliche Suche bei der Jobbörse und ein Formular für Stellen, die ich selbst finde. Code bereinigt die Anzeige und sucht Dubletten.",
+    s1checks: ["Text aus der Anzeige gelesen", "Keine Dublette in der Stellentabelle", "Als neue Zeile gespeichert"],
+    s2: "Ein Modell liest die Anzeige und vergibt zwei Werte: wie sehr mich die Arbeit reizt und wie gut ich die Anforderungen erfülle.",
+    appeal: "Reiz", chances: "Chance",
+    s2note: "Im echten System steht daneben eine Gehaltsempfehlung, fest gerechnet im Code, ohne KI.",
+    s3: "Geschrieben wird erst nach meinem Klick. Die Bewertung sortiert, sie entscheidet nicht.",
+    create: "Anschreiben erstellen", skip: "Diese nicht",
+    s3done: "Gestartet. Weiter zum Entwurf.", s3no: "Im echten System bliebe die Zeile einfach in der Tabelle. Für die Demo bitte „Anschreiben erstellen“ klicken.",
+    s4: "Claude bekommt einen kurzen Auftrag, die Anzeige und das Faktenblatt. Das Faktenblatt stammt aus meinem Evidence Register: jeder Fakt mit Quelle.",
+    factsSheet: "Faktenblatt zeigen", draftLabel: "Entwurf",
+    s5: "Ein anderes Modell prüft jede Aussage über mich gegen das Faktenblatt. Code ergänzt Prüfungen, die nie ein Modell brauchen.",
+    lFact: "Faktenbefund (zweites Modell)", lForm: "Formbefund (Code)",
+    tagFact: "Faktenprüfung · KI", tagForm: "Formprüfung · Code", backed: "Belegt ist stattdessen: ",
+    s5sum: (n, f) => `<b>${n} Befunde</b>, davon ${f} aus der Faktenprüfung. Der Brief geht einmal zurück an den Schreiber.`,
+    s6: "Der Schreiber bessert nur die markierten Sätze nach. Danach prüft Code, dass sich sonst nichts geändert hat.",
+    lChg: "Geänderter Satz",
+    s6res: (c, f) => `<b>Prüfung im Code:</b> ${c} Sätze geändert, ${f} Befunde markiert. Nur markierte Sätze wurden angefasst. Offen: nichts.`,
+    s7: "Das PDF landet in meiner Cloud. Ich lese es, ändere bei Bedarf und schicke es selbst ab. Das System verschickt nie etwas.",
+    s7status: "bereit zum Lesen",
+    s7end: "Bestandene Prüfungen heißen nicht, dass der Brief gut ist. Sie heißen, dass nichts erfunden ist. Dieses Urteil bleibt bei mir.",
+  },
+};
+const OWN = { code: "c-code", ai: "c-ai", me: "c-me", "ai+code": "c-ai" };
+let lang = ((navigator.language || "en").toLowerCase().startsWith("de")) ? "de" : "en";
+let step = 0, chosen = false;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const splitS = (t) => t.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+
+function letterHTML(text, mark) {
+  return text.split(/\n\n/).map((para) => {
+    const lines = para.split("\n").map((line) => splitS(line).map((s) => {
+      const cls = mark(s);
+      return `<span class="s${cls ? " " + cls : ""}" data-s="${esc(s)}">${esc(s)}</span>`;
+    }).join(" ")).join("<br>");
+    return `<p>${lines}</p>`;
+  }).join("");
+}
+
+function ownerChip(o) {
+  const t = TXT[lang];
+  if (o === "ai+code") return `<div class="owners"><span class="chip owner c-ai"><i></i>${t.ai}</span><span class="chip owner c-code"><i></i>${t.code}</span></div>`;
+  return `<div class="owners"><span class="chip owner ${OWN[o]}"><i></i>${t[o]}</span></div>`;
+}
+
+function render() {
+  const t = TXT[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("#steps").innerHTML = t.steps.map(([name, o], i) => {
+    const locked = i > 2 && !chosen;
+    const cls = o === "ai+code" ? "o-ai" : "o-" + o;
+    return `<li><button type="button" class="${cls}" data-i="${i}" ${i === step ? 'aria-current="step"' : ""} ${locked ? "disabled" : ""}>
+      <span class="n">0${i + 1}</span><span><b>${esc(name)}</b>${o === "ai+code" ? `<small>${t.ai} + ${t.code}</small>` : `<small>${t[o]}</small>`}</span></button></li>`;
+  }).join("");
+  const [name, owner] = t.steps[step];
+  let body = "";
+  if (step === 0) {
+    body = `<p class="say">${t.s1}</p><div class="card"><p class="mono">${esc(RUN.company)} · ${esc(RUN.jobTitle)}</p><pre class="ad">${esc(RUN.jobAd)}</pre></div>
+      <div class="checks">${t.s1checks.map((c) => `<div class="check">${esc(c)}</div>`).join("")}</div>`;
+  } else if (step === 1) {
+    const sc = (k, label) => `<div class="score"><b>${label}: ${RUN.rating[k].score} / 10</b><div class="meter"><span style="width:${RUN.rating[k].score * 10}%"></span></div><p>${esc(RUN.rating[k].reason)}</p></div>`;
+    body = `<p class="say">${t.s2}</p><span class="example">${t.example}</span><div class="card scores">${sc("appeal", t.appeal)}${sc("chances", t.chances)}</div><p class="say" style="margin-top:14px">${t.s2note}</p>`;
+  } else if (step === 2) {
+    body = `<p class="say">${t.s3}</p><div class="gate"><button type="button" class="btn me" id="create">${t.create}</button><button type="button" class="btn ghost" id="skip">${t.skip}</button></div><p class="say" id="gatemsg" style="margin-top:16px">${chosen ? t.s3done : ""}</p>`;
+  } else if (step === 3) {
+    body = `<p class="say">${t.s4}</p><details class="facts"><summary>${t.factsSheet}</summary><pre>${esc(RUN.facts)}</pre></details>
+      <span class="example">${t.example}</span><div class="card letter">${letterHTML(RUN.draft, () => "")}</div>`;
+  } else if (step === 4) {
+    const kindOf = (s) => { const f = RUN.findings.filter((x) => x.sentence === s); if (!f.length) return ""; return f.some((x) => x.kind === "fact") ? "fact" : "form"; };
+    const facts = RUN.findings.filter((f) => f.kind === "fact").length;
+    body = `<p class="say">${t.s5}</p><div class="legend-inline"><span class="l-fact">${t.lFact}</span><span class="l-form">${t.lForm}</span></div>
+      <div class="two"><div class="card letter">${letterHTML(RUN.draft, kindOf)}</div><div>${RUN.findings.map((f, i) => `
+        <button type="button" class="finding ${f.kind}" data-f="${i}"><span class="tag">${f.kind === "fact" ? t.tagFact : t.tagForm}</span>
+        <p>${esc(f.problem)}</p>${f.backed ? `<p class="backed">${t.backed}${esc(f.backed)}</p>` : ""}</button>`).join("")}
+        <div class="result">${t.s5sum(RUN.findings.length, facts)}</div></div></div>`;
+  } else if (step === 5) {
+    const changed = new Set(RUN.changed);
+    body = `<p class="say">${t.s6}</p><div class="legend-inline"><span class="l-chg">${t.lChg}</span></div>
+      <div class="card letter">${letterHTML(RUN.final, (s) => changed.has(s) ? "chg" : "")}</div><div class="result">${t.s6res(RUN.changed.length, RUN.flagged)}</div>`;
+  } else {
+    body = `<p class="say">${t.s7}</p><span class="status">${t.s7status}</span><div class="card letter">${letterHTML(RUN.final, () => "")}</div><p class="say" style="margin-top:16px">${t.s7end}</p>`;
+  }
+  const last = step === t.steps.length - 1;
+  const nextLocked = step === 2 && !chosen;
+  $("#panel").innerHTML = `${ownerChip(owner)}<h2>${esc(name)}</h2>${body}
+    <div class="nav"><button type="button" class="btn ghost" id="back" ${step === 0 ? "disabled" : ""}>${t.back}</button>
+    <button type="button" class="btn" id="next" ${nextLocked ? "disabled" : ""}>${last ? t.restart : t.next}</button></div>`;
+  bind();
+}
+
+function go(i) { step = Math.max(0, Math.min(6, i)); render(); $("#panel").scrollIntoView({ block: "nearest" }); }
+
+function bind() {
+  const t = TXT[lang];
+  document.querySelectorAll("#steps button").forEach((b) => b.onclick = () => go(+b.dataset.i));
+  $("#back").onclick = () => go(step - 1);
+  $("#next").onclick = () => { if (step === 6) { chosen = false; go(0); } else go(step + 1); };
+  const c = $("#create"); if (c) c.onclick = () => { chosen = true; go(3); };
+  const s = $("#skip"); if (s) s.onclick = () => { $("#gatemsg").textContent = t.s3no; };
+  document.querySelectorAll(".finding").forEach((b) => {
+    const f = RUN.findings[+b.dataset.f];
+    const target = () => f.sentence ? [...document.querySelectorAll(".s")].find((x) => x.dataset.s === f.sentence) : null;
+    b.onmouseenter = b.onfocus = () => { const x = target(); if (x) x.classList.add("focus"); };
+    b.onmouseleave = b.onblur = () => { const x = target(); if (x) x.classList.remove("focus"); };
+    b.onclick = () => { const x = target(); if (x) x.scrollIntoView({ block: "center", behavior: "smooth" }); };
+  });
+}
+
+document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { lang = b.dataset.lang; render(); });
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("button, summary, a")) return;
+  if (e.key === "ArrowRight" && !(step === 2 && !chosen)) go(step + 1);
+  if (e.key === "ArrowLeft") go(step - 1);
+});
+render();
+</script>
+</body>
+</html>
